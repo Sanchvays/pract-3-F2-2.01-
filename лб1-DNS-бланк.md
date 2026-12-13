@@ -332,47 +332,84 @@ s30.lab.                120     IN      NS      ns.s30.lab.
 
 Вивід `zone-reload`:
 
-```text
-
+```
+root@ns-s30:/# zone-reload
+zone s30.lab/IN: loaded serial 2026121201
+OK
+zone reload queued
 ```
 
 <!-- Шість запитів до 10.53.1.1 з +norec, по одному на кожен рядок таблиці картки. -->
 
 | Запис | status | Прапорець `aa` | Значення в ANSWER | TTL | Відповідає картці (так/ні) |
 |---|---|---|---|---|---|
-| `www` A | | | | | |
-| псевдонім CNAME | | | | | |
-| `mail` A | | | | | |
-| `@` MX | | | | | |
-| `@` TXT | | | | | |
-| другий хост A | | | | | |
+| `www` A |NOERROR|qr aa|10.53.0.80|120|так|
+| псевдонім CNAME |NOERROR|qr aa|www.s30.lab.|120|так|
+| `mail` A |NOERROR|qr aa|10.53.0.80|120|так|
+| `@` MX |NOERROR|qr aa|25 mail.s30.lab.|120|так|
+| `@` TXT |NOERROR|qr aa|"lab-token=0488c7da"|120|так|
+| другий хост A |NOERROR|qr aa|10.53.0.81|25|так|
 
 Порівняння відповідей резолвера та власного сервера:
 
-```text
+```
+root@ns-s30:/# dig blog.s30.lab
+;; flags: qr rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+;; ANSWER SECTION:
+blog.s30.lab.           120     IN      CNAME   www.s30.lab.
+www.s30.lab.            120     IN      A       10.53.0.80
 
+root@ns-s30:/# dig @10.53.1.1 blog.s30.lab +norec
+;; flags: qr aa; QUERY: 1, ANSWER: 2, AUTHORITY: 1, ADDITIONAL: 2
+;; ANSWER SECTION:
+blog.s30.lab.           120     IN      CNAME   www.s30.lab.
+www.s30.lab.            120     IN      A       10.53.0.80
+;; AUTHORITY SECTION:
+s30.lab.                120     IN      NS      ns.s30.lab.
+;; ADDITIONAL SECTION:
+ns.s30.lab.             120     IN      A       10.53.1.1
+
+root@ns-s30:/# dig s30.lab MX
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+;; ANSWER SECTION:
+s30.lab.                120     IN      MX      25 mail.s30.lab.
+
+root@ns-s30:/# dig @10.53.1.1 s30.lab MX +norec
+;; flags: qr aa; QUERY: 1, ANSWER: 1, AUTHORITY: 1, ADDITIONAL: 3
+;; ANSWER SECTION:
+s30.lab.                120     IN      MX      25 mail.s30.lab.
+;; AUTHORITY SECTION:
+s30.lab.                120     IN      NS      ns.s30.lab.
+;; ADDITIONAL SECTION:
+mail.s30.lab.           120     IN      A       10.53.0.80
+ns.s30.lab.             120     IN      A       10.53.1.1
 ```
 
 | Запит | flags | ANSWER (кількість, типи) | AUTHORITY (кількість, типи) | ADDITIONAL (кількість, типи) | TTL |
 |---|---|---|---|---|---|
-| псевдонім через resolver-a | | | | | |
-| псевдонім через 10.53.1.1 | | | | | |
-| MX через resolver-a | | | | | |
-| MX через 10.53.1.1 | | | | | |
+| псевдонім через resolver-a |qr rd ra|2|0|1|120|
+| псевдонім через 10.53.1.1 |qr aa|2|1 NS|2|120|
+| MX через resolver-a |qr rd ra|1|0|1|120|
+| MX через 10.53.1.1 |qr aa|1|1|2|120|
 
 Пояснення відмінностей:
+Авторитативний сервер 10.53.1.1 ставить прапорець aa, бо він є власником зони, і додає в AUTHORITY запис NS, а в ADDITIONAL адреси серверів. Резолвер 10.53.0.53 не є власником зони, тому ставить rd ra замість aa і повертає лише відповідь на питання, без секцій AUTHORITY та ADDITIONAL.
 
 Повідомлення `zone-check` після тимчасового додавання `@ IN CNAME www`:
 
-```text
-
+```
+dns_master_load: /lab/zone/s30.lab.zone:21: s30.lab: CNAME and other data
+zone s30.lab/IN: loading from master file /lab/zone/s30.lab.zone failed: CNAME and other data
+zone s30.lab/IN: not loaded due to errors.
 ```
 
-1. Який TTL має кожен запис зони і звідки це значення взято?
+1. Який TTL має кожен запис зони і звідки це значення взято? -
+Усі записи без явно вказаного TTL (www, blog, mail, MX, TXT, NS) мають TTL 120 с, взятий із директиви $TTL 120 на початку файлу зони. Запис canary має TTL 25 с, оскільки це значення вказано явно перед IN A.
 
-2. Скільки записів містить секція ANSWER у відповіді на запит псевдоніма і чому?
+2. Скільки записів містить секція ANSWER у відповіді на запит псевдоніма і чому? -
+Секція ANSWER містить 2 записи (blog.s30.lab. IN CNAME www.s30.lab. та www.s30.lab. IN A 10.53.0.80), оскільки за замовчуванням dig запитує тип A, і DNS-сервер розгортає ланцюжок псевдоніма до кінцевої IP-адреси.
 
-3. Чому запис CNAME неможливо розмістити для імені `@`?
+3. Чому запис CNAME неможливо розмістити для імені `@`? -
 
 ## Завдання 4. TTL і видимість змін
 
