@@ -62,28 +62,75 @@
 
 <!-- Для URI 1–3: рядки запиту (починаються з ">") і тіло відповіді сервера. -->
 
-```text
+```
+GET /search/media?limit=67&sort=x HTTP/1.1
+Host: www.s30.lab
+User-Agent: curl/8.5.0
+Accept: */*
+
+server: web-a
+Host: www.s30.lab
+request URI: /search/media?limit=67&sort=x
+path: /search/media
+query: limit=67&sort=x
+client: 10.53.1.1
+
+GET /media/?limit=%D0%BA%D0%B8%D1%97%D0%B2 HTTP/1.1
+Host: blog.s30.lab
+User-Agent: curl/8.5.0
+Accept: */*
+
+server: web-a
+Host: blog.s30.lab
+request URI: /media/?limit=%D0%BA%D0%B8%D1%97%D0%B2
+path: /media/
+query: limit=%D0%BA%D0%B8%D1%97%D0%B2
+client: 10.53.1.1
+
+GET /search HTTP/1.1
+Host: canary.s30.lab
+Authorization: Basic dXNlcjpwYXNz
+User-Agent: curl/8.5.0
+Accept: */*
+
+server: web-b
+Host: canary.s30.lab
+request URI: /search
+path: /search
+query: 
+client: 10.53.1.1
 
 ```
 
 Значення заголовка `Authorization` і результат декодування:
 
-```text
-
+```
+Authorization: Basic dXNlcjpwYXNz
+(base64 -d): user:pass
 ```
 
 URI 4: етап, на якому запит не вдається (пошук імені / TCP / TLS), і рядки виводу, що це підтверджують:
 
-```text
-
+```
+$ curl -v 'https://www.s30.lab:4443/search/../media'
+* IPv4: 10.53.0.80
+*   Trying 10.53.0.80:4443...
+* connect to 10.53.0.80 port 4443 from 10.53.1.1 port 34142 failed: Connection refused
+curl: (7) Failed to connect to www.s30.lab port 4443 after 1 ms: Couldn't connect to server
 ```
 
 | Запит | `request URI`, отриманий сервером | `path`, отриманий сервером |
 |---|---|---|
-| звичайний | | |
-| `--path-as-is` | | |
+| звичайний |/media|/media|
+| `--path-as-is` |/search/../media|/media|
 
 Розбіжності між URI та тим, що отримав сервер, і їх пояснення:
+#summary (URI 1) і #top (URI 3) відсутні в GET-рядку й у request URI. Fragment обробляє лише клієнт
+
+Порт 80 не потрапляє в Host. У URI 2 порт :80 указано явно, але Host: blog.s30.lab без нього, бо це порт за замовчуванням для http
+
+
+
 
 ## Завдання 2. Проходження ієрархії вручну
 
