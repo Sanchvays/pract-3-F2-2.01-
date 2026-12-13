@@ -15,7 +15,7 @@
 | Ідентифікатор (`sNN`) |se-201-30|
 | Дата виконання |12.12.2026|
 | Середовище |GitHub Codespaces|
-| Версія `dig` | <!-- перший рядок виводу команди dig -v у терміналі стенда --> |
+| Версія `dig` | DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu |
 
 ## Параметри варіанта
 
@@ -42,21 +42,21 @@
 |---|---|---|---|---|---|---|---|
 | 1 |http|-|www.s30.lab|80|/search/media|limit=67&sort=x|summary|
 | 2 |http|blog.s30.lab|80||/media/|limit=%D0%BA%D0%B8%D1%97%D0%B2|-|
-| 3 |http| | | | | | |
-| 4 |https| | | | | | |
-| 5 |mailto| | | | | | |
+| 3 |http|user:pass|canary.s30.lab|80|/search|-|top|
+| 4 |https|-|www.s30.lab|4443|/search/../media|-|-|
+| 5 |mailto|-|-|-|admin@s30.lab|subject=search|-|
 
 | № | Ім'я, що запитується в DNS | Заголовок `Host` | Ціль запиту (request target) |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
-| 4 | | | |
-| 5 | | | |
+| 1 |www.s30.lab|www.s30.lab|/search/media?limit=67&sort=x|
+| 2 |blog.s30.lab|blog.s30.lab:80|/media/?limit=%D0%BA%D0%B8%D1%97%D0%B2|
+| 3 |canary.s30.lab|canary.s30.lab|/search|
+| 4 |www.s30.lab|www.s30.lab:4443|/media|
+| 5 |-|-|-|
 
-Декодоване значення параметра URI 2:
+Декодоване значення параметра URI 2: Київ
 
-Чому URI 5 не має складової host, хоча містить символ `@`:
+Чому URI 5 не має складової host, хоча містить символ `@`: За RFC 3986 блок authority існує лише після подвійного слешу. Оскільки після mailto: немає //, весь рядок admin@s30.lab вважається суцільним шляхом path, а не адресою хоста.
 
 ### 1.2. Перевірка (після завдання 3)
 
@@ -87,32 +87,199 @@ URI 4: етап, на якому запит не вдається (пошук і
 
 ## Завдання 2. Проходження ієрархії вручну
 
-```text
+```root@ns-s30:/# dig -v
+DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu
+root@ns-s30:/# dig @10.53.0.2 ns.s30.lab A +norec
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> @10.53.0.2 ns.s30.lab A +norec
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 19101
+;; flags: qr; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 2
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 0817b3cee3e54f2d010000006b1e7dd993237dd0ea71fc00 (good)
+;; QUESTION SECTION:
+;ns.s30.lab.                    IN      A
+
+;; AUTHORITY SECTION:
+lab.                    172800  IN      NS      ns1.nic.lab.
+
+;; ADDITIONAL SECTION:
+ns1.nic.lab.            172800  IN      A       10.53.0.3
+
+;; Query time: 160 msec
+;; SERVER: 10.53.0.2#53(10.53.0.2) (UDP)
+;; WHEN: Sun Dec 13 11:13:29 UTC 2026
+;; MSG SIZE  rcvd: 111
+
+root@ns-s30:/# dig @10.53.0.3 ns.s30.lab A +norec
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> @10.53.0.3 ns.s30.lab A +norec
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 56146
+;; flags: qr; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 2
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 5f9a5fd7cfe39c9a010000006b1e7ddff7d58df291e97075 (good)
+;; QUESTION SECTION:
+;ns.s30.lab.                    IN      A
+
+;; AUTHORITY SECTION:
+s30.lab.                3600    IN      NS      ns.s30.lab.
+
+;; ADDITIONAL SECTION:
+ns.s30.lab.             3600    IN      A       10.53.1.1
+
+;; Query time: 80 msec
+;; SERVER: 10.53.0.3#53(10.53.0.3) (UDP)
+;; WHEN: Sun Dec 13 11:13:35 UTC 2026
+;; MSG SIZE  rcvd: 97
+
+root@ns-s30:/# dig @10.53.1.1 ns.s30.lab A +norec
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> @10.53.1.1 ns.s30.lab A +norec
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 24578
+;; flags: qr aa; QUERY: 1, ANSWER: 1, AUTHORITY: 1, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 1f1e54ecf9bb4058010000006b1e7de34ba4449fb118e448 (good)
+;; QUESTION SECTION:
+;ns.s30.lab.                    IN      A
+
+;; ANSWER SECTION:
+ns.s30.lab.             120     IN      A       10.53.1.1
+
+;; AUTHORITY SECTION:
+s30.lab.                120     IN      NS      ns.s30.lab.
+
+;; Query time: 1 msec
+;; SERVER: 10.53.1.1#53(10.53.1.1) (UDP)
+;; WHEN: Sun Dec 13 11:13:39 UTC 2026
+;; MSG SIZE  rcvd: 97
+
+root@ns-s30:/# dig ns.s30.lab A +trace
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> ns.s30.lab A +trace
+;; global options: +cmd
+.                       86400   IN      NS      a.root-servers.net.
+;; Received 59 bytes from 10.53.0.53#53(10.53.0.53) in 322 ms
+
+lab.                    172800  IN      NS      ns1.nic.lab.
+;; Received 111 bytes from 10.53.0.2#53(a.root-servers.net) in 80 ms
+
+s30.lab.                3600    IN      NS      ns.s30.lab.
+;; Received 97 bytes from 10.53.0.3#53(ns1.nic.lab) in 41 ms
+
+ns.s30.lab.             120     IN      A       10.53.1.1
+s30.lab.                120     IN      NS      ns.s30.lab.
+;; Received 97 bytes from 10.53.1.1#53(ns.s30.lab) in 0 ms
+
+root@ns-s30:/# dig @10.53.0.3 s30.lab NS +norec
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> @10.53.0.3 s30.lab NS +norec
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 63734
+;; flags: qr; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 2
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 9078b47461aa915e010000006b1e7deda43a3fa324f3af93 (good)
+;; QUESTION SECTION:
+;s30.lab.                       IN      NS
+
+;; AUTHORITY SECTION:
+s30.lab.                3600    IN      NS      ns.s30.lab.
+
+;; ADDITIONAL SECTION:
+ns.s30.lab.             3600    IN      A       10.53.1.1
+
+;; Query time: 40 msec
+;; SERVER: 10.53.0.3#53(10.53.0.3) (UDP)
+;; WHEN: Sun Dec 13 11:13:49 UTC 2026
+;; MSG SIZE  rcvd: 97
+
+root@ns-s30:/# dig @10.53.1.1 s30.lab NS +norec
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> @10.53.1.1 s30.lab NS +norec
+; (1 server found)
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 49114
+;; flags: qr aa; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 2
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 1232
+; COOKIE: 1f9003517bd3523a010000006b1e7df2e19c8b904ecf08a4 (good)
+;; QUESTION SECTION:
+;s30.lab.                       IN      NS
+
+;; ANSWER SECTION:
+s30.lab.                120     IN      NS      ns.s30.lab.
+
+;; ADDITIONAL SECTION:
+ns.s30.lab.             120     IN      A       10.53.1.1
+
+;; Query time: 0 msec
+;; SERVER: 10.53.1.1#53(10.53.1.1) (UDP)
+;; WHEN: Sun Dec 13 11:13:54 UTC 2026
+;; MSG SIZE  rcvd: 97
+
+root@ns-s30:/# 
 
 ```
 
 | Сервер | status | flags | ANSWER | AUTHORITY | ADDITIONAL |
 |---|---|---|---|---|---|
-| 10.53.0.2 | | | | | |
-| 10.53.0.3 | | | | | |
-| 10.53.1.1 | | | | | |
+| 10.53.0.2 |NOERROR|qr|0|1|2|
+| 10.53.0.3 |NOERROR|qr|0|1|2|
+| 10.53.1.1 |NOERROR|qr|1|1|1|
 
 Вивід `dig ns.sNN.lab A +trace`:
 
-```text
+```root@ns-s30:/# dig ns.s30.lab A +trace
+
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> ns.s30.lab A +trace
+;; global options: +cmd
+.                       86400   IN      NS      a.root-servers.net.
+;; Received 59 bytes from 10.53.0.53#53(10.53.0.53) in 322 ms
+
+lab.                    172800  IN      NS      ns1.nic.lab.
+;; Received 111 bytes from 10.53.0.2#53(a.root-servers.net) in 80 ms
+
+s30.lab.                3600    IN      NS      ns.s30.lab.
+;; Received 97 bytes from 10.53.0.3#53(ns1.nic.lab) in 41 ms
+
+ns.s30.lab.             120     IN      A       10.53.1.1
+s30.lab.                120     IN      NS      ns.s30.lab.
+;; Received 97 bytes from 10.53.1.1#53(ns.s30.lab) in 0 ms
 
 ```
 
 | Запит | TTL запису NS | Прапорець `aa` | Секція, у якій міститься NS |
 |---|---|---|---|
-| `dig @10.53.0.3 sNN.lab NS +norec` | | | |
-| `dig @10.53.1.1 sNN.lab NS +norec` | | | |
+| `dig @10.53.0.3 sNN.lab NS +norec` |3600|Відсутній|AUTHORITY|
+| `dig @10.53.1.1 sNN.lab NS +norec` |120|Присутній|ANSWER|
 
-1. Які відповіді є відсиланнями і за якими ознаками це визначено?
+1. Які відповіді є відсиланнями і за якими ознаками це визначено? -
+Відсиланнями є відповіді 10.53.0.2 і 10.53.0.3. Ознаки: секція ANSWER порожня, у AUTHORITY лежать записи NS (делегування), прапорця aa немає. Відповідь 10.53.1.1 не є відсиланням: є aa і шуканий запис у ANSWER
 
-2. Для чого у відповіді TLD присутній запис у секції ADDITIONAL і що сталося б, якби його не було?
+2. Для чого у відповіді TLD присутній запис у секції ADDITIONAL і що сталося б, якби його не було? -
+Запис у ADDITIONAL потрібен, бо сервер ns.s30.lab лежить усередині зони, яку він сам обслуговує. Щоб дізнатися його адресу, треба спитати цей сервер а щоб його спитати, треба знати адресу. Glue розриває це коло і одразу дає 10.53.1.1. Без нього резолвер не зміг би дійти до сервера зони, і ім'я не зарезолвилося
 
-3. Яка з двох копій запису NS є авторитативною і чому?
+3. Яка з двох копій запису NS є авторитативною і чому? -
+Авторитативна копія NS на 10.53.1.1: у відповіді є aa, запис у секції ANSWER, і сервер сам є власником зони. Копія на TLD є лише делегуванням, вона без aa і лежить в AUTHORITY
 
 ## Завдання 3. Заповнення власної зони
 
